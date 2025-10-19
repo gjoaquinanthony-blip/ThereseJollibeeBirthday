@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Therese Clementine - 1st Birthday Attendance</title>
+  <style>
+    html,body{height:100%;margin:0;font-family:Arial,Helvetica,sans-serif;background:#fff0f6}
+    body{
+      background-image: url('https://i.imgur.com/oxD5sxz.png');
+      background-size: cover;
+      background-position: center;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      padding:20px;
+    }
+    .card{
+      width:100%;
+      max-width:420px;
+      background:rgba(255,245,250,0.95);
+      border-radius:18px;
+      box-shadow:0 8px 30px rgba(0,0,0,0.15);
+      padding:22px;
+    }
+    h1{margin:0 0 8px;color:#d63384;font-size:20px;text-align:center}
+    p.sub{margin:0 0 18px;text-align:center;color:#555;font-size:13px}
+    label{display:block;color:#d63384;font-weight:600;margin:8px 0 6px;font-size:14px}
+    input[type="text"]{width:100%;padding:10px;border-radius:10px;border:1px solid #e6a5c9;box-sizing:border-box}
+    .options{display:flex;gap:8px;margin-top:6px}
+    .options button{
+      flex:1;padding:10px;border-radius:10px;border:1px solid transparent;background:#ffe6f0;color:#b12f6a;font-weight:700;cursor:pointer
+    }
+    .options button.selected{background:#ff69b4;color:#fff;border-color:#ff69b4}
+    .note{font-size:12px;color:#666;margin-top:10px}
+    .btn{
+      margin-top:14px;padding:12px;border-radius:10px;border:none;background:#ff69b4;color:#fff;width:100%;font-size:16px;cursor:pointer
+    }
+    .btn:disabled{opacity:0.6}
+    .status{margin-top:10px;font-size:13px}
+    .link-row{display:flex;justify-content:space-between;align-items:center;margin-top:12px}
+    .link-row a{color:#b12f6a;text-decoration:none;font-size:13px}
+    @media(max-width:420px){
+      .card{padding:16px}
+    }
+  </style>
+</head>
+<body>
+  <div class="card" role="main">
+    <h1>🎀 Therese Clementine A. Gonzales — 1st Birthday</h1>
+    <p class="sub">November 8, 2025 • 1:00 PM - 3:00 PM<br/>M. Concepcion Ave. corner R. Jabson St., Pasig, Metro Manila</p>
+
+    <label for="name">Your full name</label>
+    <input type="text" id="name" placeholder="e.g. Maria Santos" autocomplete="name" />
+
+    <label>Will you attend?</label>
+    <div class="options" role="radiogroup" aria-label="attendance">
+      <button id="att-yes" data-val="Yes">✅ Yes, I will attend</button>
+      <button id="att-no" data-val="No">❌ No, I cannot attend</button>
+    </div>
+
+    <div class="note">Submissions are public and will appear in the attendance list. Previous entries are kept.</div>
+
+    <button class="btn" id="submitBtn">Submit Attendance</button>
+
+    <div class="status" id="status" aria-live="polite"></div>
+
+    <div class="link-row">
+      <a href="view.php" target="_blank">View attendance list</a>
+      <a href="admin.php" target="_blank">Admin (manage)</a>
+    </div>
+  </div>
+
+<script>
+  let selected = '';
+  document.querySelectorAll('.options button').forEach(btn=>{
+    btn.addEventListener('click',()=>{
+      document.querySelectorAll('.options button').forEach(b=>b.classList.remove('selected'));
+      btn.classList.add('selected');
+      selected = btn.dataset.val;
+    });
+  });
+
+  document.getElementById('submitBtn').addEventListener('click', async ()=>{
+    const name = document.getElementById('name').value.trim();
+    const statusEl = document.getElementById('status');
+    if(!name){ statusEl.textContent = 'Please enter your full name.'; return; }
+    if(!selected){ statusEl.textContent = 'Please choose whether you can attend or not.'; return; }
+
+    const btn = document.getElementById('submitBtn');
+    btn.disabled = true;
+    statusEl.textContent = 'Sending...';
+
+    try{
+      const resp = await fetch('submit.php', {
+        method:'POST',
+        headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({ name, attendance: selected })
+      });
+      const data = await resp.json();
+      if(data.success){
+        statusEl.textContent = 'Thanks! Your response was recorded.';
+        document.getElementById('name').value = '';
+        document.querySelectorAll('.options button').forEach(b=>b.classList.remove('selected'));
+        selected = '';
+      } else {
+        statusEl.textContent = data.error || 'There was an error saving your response.';
+      }
+    }catch(e){
+      statusEl.textContent = 'Network error. Try again.';
+    }finally{
+      btn.disabled = false;
+    }
+  });
+</script>
+</body>
+</html>
